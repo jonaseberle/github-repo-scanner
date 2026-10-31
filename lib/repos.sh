@@ -12,7 +12,7 @@ fetch_repos() {
         if [[ $OFFLINE -eq 1 ]]; then
             view=gh_cached
         fi
-        repos_json=$("$view" "repo-view/$OWNER/$REPO" repo view "$OWNER/$REPO" --json name,url,isPrivate,isArchived,defaultBranchRef,pushedAt,createdAt,repositoryTopics \
+        repos_json=$("$view" "repo-view/$OWNER/$REPO" repo view "$OWNER/$REPO" --json name,url,isPrivate,isArchived,isFork,defaultBranchRef,pushedAt,createdAt,repositoryTopics \
             --jq '[. + {topics: [.repositoryTopics[]?.name]} | del(.repositoryTopics)]') || {
             print_error "Failed to fetch repository: $OWNER/$REPO"
             exit 1
@@ -33,6 +33,15 @@ fetch_repos() {
             only)
                 NOT_ARCHIVED_COUNT=$(echo "$repos_json" | jq '[.[] | select(.isArchived | not)] | length')
                 repos_json=$(echo "$repos_json" | jq '[.[] | select(.isArchived)]')
+                ;;
+        esac
+        # The forks likewise, as --forks says.
+        FORK_COUNT=$(echo "$repos_json" | jq '[.[] | select(.isFork)] | length')
+        case "$FORKS" in
+            hide) repos_json=$(echo "$repos_json" | jq '[.[] | select(.isFork | not)]') ;;
+            only)
+                NOT_FORK_COUNT=$(echo "$repos_json" | jq '[.[] | select(.isFork | not)] | length')
+                repos_json=$(echo "$repos_json" | jq '[.[] | select(.isFork)]')
                 ;;
         esac
     fi
@@ -78,12 +87,12 @@ fetch_repos() {
         exit 0
     fi
 
-    log INFO "Repositories of $OWNER_TYPE $OWNER: $TOTAL_REPOS to scan, ${ARCHIVED_COUNT:-0} archived (--archived=$ARCHIVED), $FILTERED_OUT_COUNT not matching --repo, $TOPICS_FILTERED_OUT_COUNT not matching --topics"
+    log INFO "Repositories of $OWNER_TYPE $OWNER: $TOTAL_REPOS to scan, ${ARCHIVED_COUNT:-0} archived (--archived=$ARCHIVED), ${FORK_COUNT:-0} forks (--forks=$FORKS), $FILTERED_OUT_COUNT not matching --repo, $TOPICS_FILTERED_OUT_COUNT not matching --topics"
     print_success "Found $TOTAL_REPOS repositories."
 }
 
 # The REST fields of a repository, with the names of "gh repo view --json".
-REPO_FIELDS='{name, url: .html_url, isPrivate: .private, isArchived: .archived, defaultBranchRef: {name: .default_branch}, pushedAt: .pushed_at, updatedAt: .updated_at, createdAt: .created_at, topics}'
+REPO_FIELDS='{name, url: .html_url, isPrivate: .private, isArchived: .archived, isFork: .fork, defaultBranchRef: {name: .default_branch}, pushedAt: .pushed_at, updatedAt: .updated_at, createdAt: .created_at, topics}'
 # The number of repositories of an org or user (jq, on "gh api orgs/NAME").
 # Nothing if GitHub does not give the private ones: this needs a token scope
 # (e.g. "user" for the own account, which a "gh auth login" does not ask for).
@@ -163,14 +172,14 @@ fetch_repo_list() {
     local full_request="$endpoint&per_page=100&sort=pushed&direction=desc" full="$CACHE_DIR/$key.full"
 
     # A list cached before a field of REPO_FIELDS was added (e.g. "topics",
-    # "createdAt") lacks it.
+    # "createdAt", "isFork") lacks it.
     local has_fields=1
-    if [[ -f "$file" ]] && ! jq --slurp --exit-status 'all(.[]; has("topics") and has("createdAt"))' "$file" > /dev/null; then
+    if [[ -f "$file" ]] && ! jq --slurp --exit-status 'all(.[]; has("topics") and has("createdAt") and has("isFork"))' "$file" > /dev/null; then
         has_fields=0
     fi
     if [[ $OFFLINE -eq 1 ]]; then
-        if [[ ($TOPICS_SHOW -eq 1 || $SHOW_CREATED -eq 1) && $has_fields -eq 0 ]]; then
-            print_error "The cached repository list has no topics or creation times. Run once without --offline." >&2
+        if [[ ($TOPICS_SHOW -eq 1 || $SHOW_CREATED -eq 1 || "$FORKS" != "show") && $has_fields -eq 0 ]]; then
+            print_error "The cached repository list has no topics, creation times or forks. Run once without --offline." >&2
             return 1
         fi
         listing=$(gh_cached "$key" api --paginate "$full_request" --jq ".[] | $REPO_FIELDS") || return 1

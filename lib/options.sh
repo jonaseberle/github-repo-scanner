@@ -102,6 +102,13 @@ ${BOLD}OPTIONS:${NC}
                         projects without composer.lock. Without --packages
                         (and --type), only the file names are checked.
 
+    --forks=<mode>      Optional: the forks:
+                          hide  skip them
+                          show  scan them (default)
+                          only  scan only them
+                        A fork's first commit is from the upstream, see
+                        --show-first-author.
+
     --group=<levels>    Optional: the groups of the rows, a list of:
                           archived  the archived repositories in groups of
                                     their own, after the others
@@ -383,6 +390,9 @@ parse_args() {
             --archived=*)
                 ARCHIVED="${1#*=}"
                 ;;
+            --forks=*)
+                FORKS="${1#*=}"
+                ;;
             --archived)
                 ARCHIVED="show"
                 ;;
@@ -427,7 +437,7 @@ parse_args() {
                 show_help
                 exit 0
                 ;;
-            --url|--type|--affected|--repo|--branch|--delay|--cache-repo-list-max-age|--excludePaths|--filename-match|--sort|--group)
+            --url|--type|--affected|--repo|--branch|--delay|--cache-repo-list-max-age|--excludePaths|--filename-match|--sort|--group|--forks)
                 print_error "$1 needs a value: use $1=<value>."
                 exit 1
                 ;;

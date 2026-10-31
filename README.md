@@ -97,6 +97,7 @@ Options (values only in the form --option=value):
                       extended regular expression, one row in FILENAME MATCH
                       replaces the rows of a branch; works without
                       --packages too, e.g. --filename-match='(^|/)wp-content/'
+  --forks=<mode>      Optional: "hide", "show" (default) or "only" the forks
   --group=<levels>    Optional: groups of the rows, a list of "archived"
                       (archived repos last, in groups of their own),
                       "result" (FOUND, PACKAGE NOT FOUND, ...) and "affected"

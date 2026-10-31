@@ -72,6 +72,8 @@ SORT="name"
 LIST_ONLY=0
 # --archived: "hide", "show" or "only" the archived repositories.
 ARCHIVED="hide"
+# --forks: "hide", "show" or "only" the forks.
+FORKS="show"
 # --output-text, --output-md, --output-html, --output-pdf: the files for the
 # results, and their width in columns.
 OUTPUT_TEXT=""
@@ -199,3 +201,7 @@ REFRESHED_COUNT=0
 ARCHIVED_COUNT=""
 # With --archived=only: the repositories that are not archived.
 NOT_ARCHIVED_COUNT=0
+# The forks after --archived. Stays empty for a single repository.
+FORK_COUNT=""
+# With --forks=only: the repositories that are not forks.
+NOT_FORK_COUNT=0

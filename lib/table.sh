@@ -994,6 +994,15 @@ print_results() {
     if [[ "$ARCHIVED" == "only" && "$OWNER_TYPE" != "repo" ]]; then
         echo "  - Repos not archived: $NOT_ARCHIVED_COUNT (skipped)"
     fi
+    # Without forks and without --forks: no line.
+    if [[ -n "$FORK_COUNT" && "$FORKS" == "hide" ]]; then
+        echo "  - Forks: $FORK_COUNT (skipped, see --forks)"
+    elif [[ -n "$FORK_COUNT" && ( "$FORK_COUNT" -gt 0 || "$FORKS" != "show" ) ]]; then
+        echo "  - Forks: $FORK_COUNT"
+    fi
+    if [[ "$FORKS" == "only" && "$OWNER_TYPE" != "repo" ]]; then
+        echo "  - Repos not forks: $NOT_FORK_COUNT (skipped)"
+    fi
     if [[ $OFFLINE -eq 1 ]]; then
         echo "  - Cache: offline (pushes are not checked)"
     else
