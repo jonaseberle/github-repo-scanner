@@ -112,11 +112,17 @@ topics_label() {
     TOPICS_STYLED=" $COLOR_TOPICS[${TOPICS_STYLED#, }]$NC"
 }
 
+# The mark after the URL of a fork.
+FORK_MARK=" [fork]"
+
 # Set URL_WIDTH to the width of the URL cell of row $1: the note of
-# row_note, the URL and the topics.
+# row_note, the URL, the fork mark and the topics.
 url_cell_width() {
     row_note "$1"
     URL_WIDTH=$((${#ROW_NOTE} + ${#RESULT_URLS[$1]}))
+    if [[ ${RESULT_FORK[$1]} -eq 1 ]]; then
+        URL_WIDTH=$((URL_WIDTH + ${#FORK_MARK}))
+    fi
     if [[ -n "${RESULT_TOPICS[$1]}" ]]; then
         local label=" [${RESULT_TOPICS[$1]// /, }]"
         URL_WIDTH=$((URL_WIDTH + ${#label}))
@@ -792,7 +798,7 @@ ordered_rows() {
     # Group the rows: version found, package not found, no file, parse error.
     # A string, not an array: an empty array fails with nounset in bash 3.2 (macOS).
     # A level that --group leaves out has one pass for all rows: "any".
-    local wanted_status i first found_statuses="found" archived archived_passes="0 1" status_passes
+    local wanted_status i first found_statuses="found" archived archived_passes="0 1" fork fork_passes="0 1" status_passes
     if [[ $GROUP_BY_AFFECTED -eq 1 ]]; then
         found_statuses="affected unchecked not_affected"
     fi
@@ -800,28 +806,36 @@ ordered_rows() {
     if [[ $GROUP_ARCHIVED -eq 0 ]]; then
         archived_passes="any"
     fi
+    if [[ $GROUP_FORK -eq 0 ]]; then
+        fork_passes="any"
+    fi
     if [[ $GROUP_RESULT -eq 0 ]]; then
         status_passes="any"
     fi
     ORDERED_ROWS=""
     for archived in $archived_passes; do
-        for wanted_status in $status_passes; do
-            # See row_shown.
-            if [[ ("$wanted_status" == "no_file" && $HIDE_UNKNOWN -eq 1) || ("$wanted_status" == "not_in_file" && $HIDE_ABSENT -eq 1) ]]; then
-                continue
-            fi
-            for i in $sorted_rows; do
-                if [[ "$archived" != "any" && ${RESULT_ARCHIVED[$i]} -ne $archived ]]; then
+        for fork in $fork_passes; do
+            for wanted_status in $status_passes; do
+                # See row_shown.
+                if [[ ("$wanted_status" == "no_file" && $HIDE_UNKNOWN -eq 1) || ("$wanted_status" == "not_in_file" && $HIDE_ABSENT -eq 1) ]]; then
                     continue
                 fi
-                if [[ "$wanted_status" == "any" ]]; then
-                    if row_shown "$i"; then
+                for i in $sorted_rows; do
+                    if [[ "$archived" != "any" && ${RESULT_ARCHIVED[$i]} -ne $archived ]]; then
+                        continue
+                    fi
+                    if [[ "$fork" != "any" && ${RESULT_FORK[$i]} -ne $fork ]]; then
+                        continue
+                    fi
+                    if [[ "$wanted_status" == "any" ]]; then
+                        if row_shown "$i"; then
+                            ORDERED_ROWS+=" $i"
+                        fi
+                    # FOUND has all rows with a version, affected by --affected or not.
+                    elif [[ "${RESULT_STATUS[$i]}" == "$wanted_status" || ( "$wanted_status" == "found" && "${RESULT_STATUS[$i]}" =~ ^(not_)?affected$|^unchecked$ ) ]]; then
                         ORDERED_ROWS+=" $i"
                     fi
-                # FOUND has all rows with a version, affected by --affected or not.
-                elif [[ "${RESULT_STATUS[$i]}" == "$wanted_status" || ( "$wanted_status" == "found" && "${RESULT_STATUS[$i]}" =~ ^(not_)?affected$|^unchecked$ ) ]]; then
-                    ORDERED_ROWS+=" $i"
-                fi
+                done
             done
         done
     done
@@ -869,6 +883,9 @@ print_results() {
     for i in $ORDERED_ROWS; do
         local status="${RESULT_STATUS[$i]}"
         local url="${RESULT_URLS[$i]}"
+        if [[ ${RESULT_FORK[$i]} -eq 1 ]]; then
+            url+="$FORK_MARK"
+        fi
         local version="${RESULT_VERSIONS[$i]}"
         local visibility="${RESULT_VISIBILITY[$i]}"
         local path="${RESULT_PATHS[$i]}"
@@ -907,10 +924,18 @@ print_results() {
                 not_affected) row_group="NOT AFFECTED" ;;
             esac
         fi
-        if [[ $GROUP_ARCHIVED -eq 1 && ${RESULT_ARCHIVED[$i]} -eq 1 && "$status" == "listed" ]]; then
-            row_group="ARCHIVED"
-        elif [[ $GROUP_ARCHIVED -eq 1 && ${RESULT_ARCHIVED[$i]} -eq 1 ]]; then
-            row_group="ARCHIVED: $row_group"
+        # The groups of archived repositories and forks: e.g. "ARCHIVED FORKS: FOUND".
+        local prefix=""
+        if [[ $GROUP_ARCHIVED -eq 1 && ${RESULT_ARCHIVED[$i]} -eq 1 ]]; then
+            prefix="ARCHIVED"
+        fi
+        if [[ $GROUP_FORK -eq 1 && ${RESULT_FORK[$i]} -eq 1 ]]; then
+            prefix="${prefix:+$prefix }FORKS"
+        fi
+        if [[ -n "$prefix" && "$status" == "listed" ]]; then
+            row_group="$prefix"
+        elif [[ -n "$prefix" ]]; then
+            row_group="$prefix: $row_group"
         fi
         if [[ "$row_group" != "$group" ]]; then
             group="$row_group"

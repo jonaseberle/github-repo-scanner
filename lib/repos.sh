@@ -178,7 +178,7 @@ fetch_repo_list() {
         has_fields=0
     fi
     if [[ $OFFLINE -eq 1 ]]; then
-        if [[ ($TOPICS_SHOW -eq 1 || $SHOW_CREATED -eq 1 || "$FORKS" != "show") && $has_fields -eq 0 ]]; then
+        if [[ ($TOPICS_SHOW -eq 1 || $SHOW_CREATED -eq 1 || "$FORKS" != "show" || $GROUP_FORK -eq 1) && $has_fields -eq 0 ]]; then
             print_error "The cached repository list has no topics, creation times or forks. Run once without --offline." >&2
             return 1
         fi

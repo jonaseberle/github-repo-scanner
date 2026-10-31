@@ -106,12 +106,14 @@ ${BOLD}OPTIONS:${NC}
                           hide  skip them
                           show  scan them (default)
                           only  scan only them
-                        A fork's first commit is from the upstream, see
-                        --show-first-author.
+                        A fork has "[fork]" after its URL. Its first commit
+                        is from the upstream, see --show-first-author.
 
     --group=<levels>    Optional: the groups of the rows, a list of:
                           archived  the archived repositories in groups of
                                     their own, after the others
+                          fork      the forks in groups of their own, after
+                                    the others (e.g. "FORKS: FOUND")
                           result    FOUND, FILENAME MATCH, PACKAGE NOT FOUND,
                                     VERSION FILE NOT FOUND, PARSE ERROR
                           affected  with result and --affected: split FOUND
@@ -454,20 +456,22 @@ parse_args() {
     done
 }
 
-# Set GROUP_* from --group: a list of archived, result and affected, or
+# Set GROUP_* from --group: a list of archived, fork, result and affected, or
 # "none". The order of the list does not change the order of the groups.
 parse_groups() {
     local level
     GROUP_ARCHIVED=0
+    GROUP_FORK=0
     GROUP_RESULT=0
     if [[ "$GROUP_LEVELS" != "none" ]]; then
         for level in ${GROUP_LEVELS//,/ }; do
             case "$level" in
                 archived) GROUP_ARCHIVED=1 ;;
+                fork) GROUP_FORK=1 ;;
                 result) GROUP_RESULT=1 ;;
                 affected) GROUP_BY_AFFECTED=1 ;;
                 *)
-                    print_error "--group takes 'archived', 'result' and 'affected' (e.g. --group=archived,result), or 'none'."
+                    print_error "--group takes 'archived', 'fork', 'result' and 'affected' (e.g. --group=archived,result), or 'none'."
                     exit 1
                     ;;
             esac

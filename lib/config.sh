@@ -36,6 +36,8 @@ GROUP_LEVELS="archived,result"
 GROUP_ARCHIVED=1
 # result: FOUND, PACKAGE NOT FOUND, ... in groups of their own.
 GROUP_RESULT=1
+# fork: the forks in groups of their own.
+GROUP_FORK=0
 # affected: AFFECTED, NOT CHECKED and NOT AFFECTED instead of FOUND.
 GROUP_BY_AFFECTED=0
 # --hide-unknown: no VERSION FILE NOT FOUND rows. --hide-absent: also no PACKAGE NOT FOUND rows.
@@ -174,6 +176,9 @@ CURRENT_FIRST_AUTHOR=""
 # 1 for a row of an archived repository: it is in a group of its own.
 declare -a RESULT_ARCHIVED=()
 CURRENT_ARCHIVED=0
+# 1 for a row of a fork: it gets "[fork]" after the URL.
+declare -a RESULT_FORK=()
+CURRENT_FORK=0
 declare -a RESULT_STATUS=()
 
 # Counters

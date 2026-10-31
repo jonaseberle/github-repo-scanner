@@ -166,10 +166,21 @@ write_markdown() {
                 not_affected) row_group="Not affected" ;;
             esac
         fi
-        if [[ $GROUP_ARCHIVED -eq 1 && ${RESULT_ARCHIVED[$i]} -eq 1 && "${RESULT_STATUS[$i]}" == "listed" ]]; then
-            row_group="Archived"
-        elif [[ $GROUP_ARCHIVED -eq 1 && ${RESULT_ARCHIVED[$i]} -eq 1 ]]; then
-            row_group="Archived: $row_group"
+        local prefix=""
+        if [[ $GROUP_ARCHIVED -eq 1 && ${RESULT_ARCHIVED[$i]} -eq 1 ]]; then
+            prefix="Archived"
+        fi
+        if [[ $GROUP_FORK -eq 1 && ${RESULT_FORK[$i]} -eq 1 ]]; then
+            if [[ -n "$prefix" ]]; then
+                prefix+=" forks"
+            else
+                prefix="Forks"
+            fi
+        fi
+        if [[ -n "$prefix" && "${RESULT_STATUS[$i]}" == "listed" ]]; then
+            row_group="$prefix"
+        elif [[ -n "$prefix" ]]; then
+            row_group="$prefix: $row_group"
         fi
         if [[ "$row_group" != "$group" ]]; then
             group="$row_group"
@@ -178,6 +189,9 @@ write_markdown() {
         local url="${RESULT_URLS[$i]}" row path="${RESULT_PATHS[$i]}"
         row_note "$i"
         row="| ${ROW_NOTE}[$(markdown_cell "${url##*/}")]($url)"
+        if [[ ${RESULT_FORK[$i]} -eq 1 ]]; then
+            row+=" \\[fork\\]"
+        fi
         # The topics, a matching one bold (see topics_label).
         if [[ -n "${RESULT_TOPICS[$i]}" ]]; then
             local topic topics=""

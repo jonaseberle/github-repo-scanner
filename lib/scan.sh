@@ -79,6 +79,7 @@ record_result() {
     RESULT_FIRST_AUTHOR+=("$CURRENT_FIRST_AUTHOR")
     RESULT_FIRST_COMMIT_DATE+=("$CURRENT_FIRST_COMMIT_DATE")
     RESULT_ARCHIVED+=("$CURRENT_ARCHIVED")
+    RESULT_FORK+=("$CURRENT_FORK")
     RESULT_VERSIONS+=("$version_str")
     RESULT_STATUS+=("$status")
 }
@@ -232,8 +233,8 @@ scan_repos() {
 
     trap on_scan_interrupt INT
 
-    local i=0 repo_name repo_url is_private is_archived topics pushed created default_branch
-    while IFS=$'\t' read -r repo_name repo_url is_private is_archived topics pushed created default_branch; do
+    local i=0 repo_name repo_url is_private is_archived is_fork topics pushed created default_branch
+    while IFS=$'\t' read -r repo_name repo_url is_private is_archived is_fork topics pushed created default_branch; do
         i=$((i + 1))
         SCAN_POSITION=$i
         # Only --topics shows the topics.
@@ -259,6 +260,10 @@ scan_repos() {
         CURRENT_ARCHIVED=0
         if [[ "$is_archived" == "true" ]]; then
             CURRENT_ARCHIVED=1
+        fi
+        CURRENT_FORK=0
+        if [[ "$is_fork" == "true" ]]; then
+            CURRENT_FORK=1
         fi
         log INFO "Scanning repo $i/$TOTAL_REPOS: $repo_name"
 
@@ -398,7 +403,7 @@ scan_repos() {
     # The default branch last: it can be empty ("gh repo view" of an empty
     # repository), and read joins adjacent tabs. No topics, no push or no
     # creation time: "-", which no topic or time can be.
-    done < <(echo "$REPOS_DATA" | jq -r '.[] | [.name, .url, .isPrivate, (.isArchived // false), ((.topics // []) | join(" ") | if . == "" then "-" else . end), (.pushedAt // "-"), (.createdAt // "-"), (.defaultBranchRef.name // "main")] | @tsv')
+    done < <(echo "$REPOS_DATA" | jq -r '.[] | [.name, .url, .isPrivate, (.isArchived // false), (.isFork // false), ((.topics // []) | join(" ") | if . == "" then "-" else . end), (.pushedAt // "-"), (.createdAt // "-"), (.defaultBranchRef.name // "main")] | @tsv')
     trap - INT
 
     clear_progress
