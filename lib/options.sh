@@ -46,25 +46,19 @@ ${BOLD}OPTIONS:${NC}
                         Example: --affected='>=13.0.0,<13.3.5|<6.4.5'
                         Default: show all found packages
 
-    --group=<levels>    Optional: the groups of the rows, a list of:
-                          archived  the archived repositories in groups of
-                                    their own, after the others
-                          result    FOUND, FILENAME MATCH, PACKAGE NOT FOUND,
-                                    VERSION FILE NOT FOUND, PARSE ERROR
-                          affected  with result and --affected: split FOUND
-                                    into AFFECTED, NOT CHECKED ("?") and
-                                    NOT AFFECTED
-                        "none": one group. Default: archived,result
+    --alternativePaths[=regex]
+                        Optional: also check the dependency files in the
+                        directories that match this extended regular
+                        expression. One row per dependency file.
+                        Without a regex: all directories.
+                        Example: --alternativePaths='^(webroot|packages/[^/]+)$'
 
-    --repo=<regex>      Optional: check only the repositories whose name (without
-                        the owner) matches this extended regular expression
-                        Examples: --repo='^typo3-', --repo='\.de$'
-
-    --topics[=regex]    Optional: show all topics of a repository after its
-                        URL. With a regex: check only the repositories with
-                        a topic that matches this extended regular
-                        expression, and show the matching topics in bold.
-                        Example: --topics='^typo3'
+    --archived[=mode]   Optional: the archived repositories:
+                          hide  skip them (default)
+                          show  scan them too, in groups of their own
+                                (e.g. "ARCHIVED: FOUND", see --group)
+                          only  scan only them
+                        Without a mode: show.
 
     --branch=<name>     Optional: specific branch to check
                         Default: repository's default branch
@@ -78,40 +72,16 @@ ${BOLD}OPTIONS:${NC}
                         Examples: --branches='^feat/|^upgrade/'
                                   --branches=typo3 --branches='upgrade$'
 
-    --hide-path         Optional: hide the path of a branch with only one found
-                        dependency file
-
-    --hide-unknown      Optional: hide the rows without a dependency file
-                        (VERSION FILE NOT FOUND)
-
-    --hide-absent       Optional: also hide the rows without a matching package
-                        (PACKAGE NOT FOUND)
-
-    --hide-merged       Optional, with --branches: hide the branches that are
-                        fully merged into the default branch (ahead 0).
-                        Squash and rebase merges are not detected.
+    --cache-repo-list-max-age=<minutes>
+                        Optional: use the cached repository list without a
+                        check for changes (3 requests) if the last check is
+                        younger than this (default: 30; 0: always check)
 
     --delay=<seconds>   Optional: delay after each network request (default: 0)
                         Requests served from the cache do not wait.
                         Without it, the scan slows down by itself when less
                         than 20 % of the rate limit is left, and it waits for
                         the reset when the limit is used up.
-
-    --alternativePaths[=regex]
-                        Optional: also check the dependency files in the
-                        directories that match this extended regular
-                        expression. One row per dependency file.
-                        Without a regex: all directories.
-                        Example: --alternativePaths='^(webroot|packages/[^/]+)$'
-
-    --filename-match=<regex>
-                        Optional: a fallback for a repository without a
-                        version in any scanned branch: if a file path matches
-                        this extended regular expression, a branch gets one
-                        row in the group FILENAME MATCH instead of its rows.
-                        Example: --filename-match='typo3conf/' finds TYPO3
-                        projects without composer.lock. Without --packages
-                        (and --type), only the file names are checked.
 
     --excludePaths=<regex>
                         Optional, with --alternativePaths: do not check the
@@ -123,8 +93,63 @@ ${BOLD}OPTIONS:${NC}
                         jspm_packages/, web_modules/, vendor/, .yarn/ and
                         .pnpm-store/. To check them too: --excludePaths='^$'
 
-    --show-visibility   Optional: add a column with the repository
-                        visibility (public/private)
+    --filename-match=<regex>
+                        Optional: a fallback for a repository without a
+                        version in any scanned branch: if a file path matches
+                        this extended regular expression, a branch gets one
+                        row in the group FILENAME MATCH instead of its rows.
+                        Example: --filename-match='typo3conf/' finds TYPO3
+                        projects without composer.lock. Without --packages
+                        (and --type), only the file names are checked.
+
+    --group=<levels>    Optional: the groups of the rows, a list of:
+                          archived  the archived repositories in groups of
+                                    their own, after the others
+                          result    FOUND, FILENAME MATCH, PACKAGE NOT FOUND,
+                                    VERSION FILE NOT FOUND, PARSE ERROR
+                          affected  with result and --affected: split FOUND
+                                    into AFFECTED, NOT CHECKED ("?") and
+                                    NOT AFFECTED
+                        "none": one group. Default: archived,result
+
+    --hide-absent       Optional: hide the rows without a matching package
+                        (PACKAGE NOT FOUND), and those of --hide-unknown
+
+    --hide-merged       Optional, with --branches: hide the branches that are
+                        fully merged into the default branch (ahead 0).
+                        Squash and rebase merges are not detected.
+
+    --hide-path         Optional: hide the path of a branch with only one found
+                        dependency file
+
+    --hide-unknown      Optional: hide the rows without a dependency file
+                        (VERSION FILE NOT FOUND)
+
+    --no-cache          Optional: do not read the cache in ./var/cache.
+                        New responses are still written to it.
+                        To fetch one request again, delete its entry there.
+
+    --offline           Optional: use the cached repository list and do not
+                        check for pushes. Once cached, a scan needs no network.
+
+    --output-text[=file], --output-md[=file], --output-html[=file],
+    --output-pdf[=file]
+                        Optional: also write the results to a file, 160
+                        columns wide: plain text, Markdown tables, HTML (white
+                        page with the colors) or PDF (that HTML, printed by a
+                        headless Chromium or Google Chrome; set CHROMIUM=<path>
+                        for another one). A relative path is below ./output.
+                        Without a file: <owner>_<packages>.<txt|md|html|pdf>,
+                        e.g. ./output/dmind-gmbh_typo3-cms-core.pdf. An
+                        existing file stays: the new one is e.g. ...-1.pdf.
+
+    --repo=<regex>      Optional: check only the repositories whose name (without
+                        the owner) matches this extended regular expression
+                        Examples: --repo='^typo3-', --repo='\.de$'
+
+    --show-created      Optional: add a column CREATED (UTC) with the time
+                        GitHub created the repository. For an imported
+                        repository, this is the import, and for a fork, the fork
 
     --show-first-author Optional: add a column FIRST COMMIT BY with the author
                         of the first commit of the default branch: the git
@@ -144,16 +169,8 @@ ${BOLD}OPTIONS:${NC}
                         to any branch, as with --sort=pushed, and keep the
                         order of --sort
 
-    --show-created      Optional: add a column CREATED (UTC) with the time
-                        GitHub created the repository. For an imported
-                        repository, this is the import, and for a fork, the fork
-
-    --archived[=mode]   Optional: the archived repositories:
-                          hide  skip them (default)
-                          show  scan them too, in groups of their own
-                                (e.g. "ARCHIVED: FOUND", see --group)
-                          only  scan only them
-                        Without a mode: show.
+    --show-visibility   Optional: add a column with the repository
+                        visibility (public/private)
 
     --sort=<order>      Optional: the order of the rows in each group:
                           name               by URL (default)
@@ -173,32 +190,15 @@ ${BOLD}OPTIONS:${NC}
                         repositories are listed, without requests per
                         repository. Example: --url=... --sort=pushed
 
-    --output-text[=file], --output-md[=file], --output-html[=file],
-    --output-pdf[=file]
-                        Optional: also write the results to a file, 160
-                        columns wide: plain text, Markdown tables, HTML (white
-                        page with the colors) or PDF (that HTML, printed by a
-                        headless Chromium or Google Chrome; set CHROMIUM=<path>
-                        for another one). A relative path is below ./output.
-                        Without a file: <owner>_<packages>.<txt|md|html|pdf>,
-                        e.g. ./output/dmind-gmbh_typo3-cms-core.pdf. An
-                        existing file stays: the new one is e.g. ...-1.pdf.
-
-    --offline           Optional: use the cached repository list and do not
-                        check for pushes. Once cached, a scan needs no network.
-
-    --cache-repo-list-max-age=<minutes>
-                        Optional: use the cached repository list without a
-                        check for changes (3 requests) if the last check is
-                        younger than this (default: 30; 0: always check)
-
-    --no-cache          Optional: do not read the cache in ./var/cache.
-                        New responses are still written to it.
-                        To fetch one request again, delete its entry there.
-
-    -v, --verbose       Print each command before it runs (set -x)
+    --topics[=regex]    Optional: show all topics of a repository after its
+                        URL. With a regex: check only the repositories with
+                        a topic that matches this extended regular
+                        expression, and show the matching topics in bold.
+                        Example: --topics='^typo3'
 
     -h, --help          Show this help message
+
+    -v, --verbose       Print each command before it runs (set -x)
 
 ${BOLD}EXAMPLES:${NC}
     # Find repos with livewire < 4 in an organization

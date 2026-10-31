@@ -63,44 +63,27 @@ Options (values only in the form --option=value):
   --affected=<ranges> Optional: affected version ranges, as in security
                       advisories, e.g. '>=13.0.0,<13.3.5|<6.4.5' (default:
                       show all found packages)
-  --group=<levels>    Optional: groups of the rows, a list of "archived"
-                      (archived repos last, in groups of their own),
-                      "result" (FOUND, PACKAGE NOT FOUND, ...) and "affected"
-                      (with result and --affected: split FOUND into AFFECTED,
-                      NOT CHECKED ("?") and NOT AFFECTED); "none": one group.
-                      Default: archived,result
-  --repo=<regex>      Optional: only repos whose name matches this extended
-                      regular expression, e.g. --repo='^typo3-'
-  --topics[=regex]    Optional: show all topics of a repo after its URL; with
-                      a regex, only repos with a topic that matches this
-                      extended regular expression (matching topics in bold)
+  --alternativePaths[=regex]
+                      Optional: also check the directories that match this
+                      extended regular expression (one row per dependency
+                      file); without a regex, all directories
+  --archived[=mode]   Optional: "hide" (default), "show" (in groups of their
+                      own, e.g. "ARCHIVED: FOUND") or "only" the archived
+                      repos; without a mode: show
   --branch=<name>     Optional: specific branch to check (default: repo's default)
   --branches[=regex]  Optional: check all branches that match this extended
                       regular expression (instead of one branch); without a
                       regex, all branches. After the branch: "*" for the
                       default branch, else "(+3/-2)": 3 commits ahead of the
                       default branch, 2 behind
-  --hide-path         Optional: hide the path of a branch with only one found
-                      dependency file
-  --hide-unknown      Optional: hide rows without a dependency file
-  --hide-absent       Optional: also hide rows without a matching package
-  --hide-merged       Optional, with --branches: hide branches that are fully
-                      merged into the default branch (ahead 0; squash and
-                      rebase merges are not detected)
+  --cache-repo-list-max-age=<minutes>
+                      Optional: use the cached repository list without a check
+                      for changes (3 requests) if the last check is younger
+                      than this (default: 30; 0: always check)
   --delay=<seconds>   Optional: delay after each network request (default: 0);
                       requests served from the cache do not wait. Without it,
                       the scan slows down when less than 20 % of the rate
                       limit is left, and waits for the reset when it is used up
-  --alternativePaths[=regex]
-                      Optional: also check the directories that match this
-                      extended regular expression (one row per dependency
-                      file); without a regex, all directories
-  --filename-match=<regex>
-                      Optional: a fallback for a repository without a version
-                      in any scanned branch: if a file path matches this
-                      extended regular expression, one row in FILENAME MATCH
-                      replaces the rows of a branch; works without
-                      --packages too, e.g. --filename-match='(^|/)wp-content/'
   --excludePaths=<regex>
                       Optional, with --alternativePaths: do not check the
                       directories that match this extended regular
@@ -108,26 +91,30 @@ Options (values only in the form --option=value):
                       with --type=nodeEngines: node_modules/, bower_components/,
                       jspm_packages/, web_modules/, vendor/, .yarn/,
                       .pnpm-store/)
-  --show-visibility   Optional: add a column with the repo visibility
-  --show-first-author Optional: add a column with the author of the first
-                      commit of the default branch (GitHub does not store who
-                      created a repo). A fork shows "[fork]"
-  --show-first-commit-date
-                      Optional: add a column with the time of the first
-                      commit of the default branch
-  --show-pushed       Optional: add a column with the last push to any branch
-  --show-created      Optional: add a column with the creation of the repo on
-                      GitHub (for an imported repo: the import, for a fork:
-                      the fork)
-  --archived[=mode]   Optional: "hide" (default), "show" (in groups of their
-                      own, e.g. "ARCHIVED: FOUND") or "only" the archived
-                      repos; without a mode: show
-  --sort=<order>      Optional: order of the rows in each group: "name"
-                      (default), "pushed", "created", "first-commit-date"
-                      (newest first), "first-author" or "visibility" (A to
-                      Z). A field adds its column, as its --show-* option.
-                      Without --packages and --filename-match, only the
-                      repos are listed
+  --filename-match=<regex>
+                      Optional: a fallback for a repository without a version
+                      in any scanned branch: if a file path matches this
+                      extended regular expression, one row in FILENAME MATCH
+                      replaces the rows of a branch; works without
+                      --packages too, e.g. --filename-match='(^|/)wp-content/'
+  --group=<levels>    Optional: groups of the rows, a list of "archived"
+                      (archived repos last, in groups of their own),
+                      "result" (FOUND, PACKAGE NOT FOUND, ...) and "affected"
+                      (with result and --affected: split FOUND into AFFECTED,
+                      NOT CHECKED ("?") and NOT AFFECTED); "none": one group.
+                      Default: archived,result
+  --hide-absent       Optional: hide rows without a matching package, and
+                      those of --hide-unknown
+  --hide-merged       Optional, with --branches: hide branches that are fully
+                      merged into the default branch (ahead 0; squash and
+                      rebase merges are not detected)
+  --hide-path         Optional: hide the path of a branch with only one found
+                      dependency file
+  --hide-unknown      Optional: hide rows without a dependency file
+  --no-cache          Optional: do not read the cache in ./var/cache (new
+                      responses are still written to it)
+  --offline           Optional: use the cached repository list and do not check
+                      for pushes (a cached scan then needs no network)
   --output-text[=file], --output-md[=file], --output-html[=file], --output-pdf[=file]
                       Optional: also write the results to a file, 160 columns
                       wide: plain text, Markdown tables, HTML (white page with
@@ -136,16 +123,30 @@ Options (values only in the form --option=value):
                       A relative path is below ./output. Without a file:
                       <owner>_<packages>, e.g. dmind-gmbh_typo3-cms-core.pdf.
                       An existing file stays: the new one gets -1, -2, ...
-  --offline           Optional: use the cached repository list and do not check
-                      for pushes (a cached scan then needs no network)
-  --cache-repo-list-max-age=<minutes>
-                      Optional: use the cached repository list without a check
-                      for changes (3 requests) if the last check is younger
-                      than this (default: 30; 0: always check)
-  --no-cache          Optional: do not read the cache in ./var/cache (new
-                      responses are still written to it)
-  -v, --verbose       Print each command before it runs (set -x)
+  --repo=<regex>      Optional: only repos whose name matches this extended
+                      regular expression, e.g. --repo='^typo3-'
+  --show-created      Optional: add a column with the creation of the repo on
+                      GitHub (for an imported repo: the import, for a fork:
+                      the fork)
+  --show-first-author Optional: add a column with the author of the first
+                      commit of the default branch (GitHub does not store who
+                      created a repo). A fork shows "[fork]"
+  --show-first-commit-date
+                      Optional: add a column with the time of the first
+                      commit of the default branch
+  --show-pushed       Optional: add a column with the last push to any branch
+  --show-visibility   Optional: add a column with the repo visibility
+  --sort=<order>      Optional: order of the rows in each group: "name"
+                      (default), "pushed", "created", "first-commit-date"
+                      (newest first), "first-author" or "visibility" (A to
+                      Z). A field adds its column, as its --show-* option.
+                      Without --packages and --filename-match, only the
+                      repos are listed
+  --topics[=regex]    Optional: show all topics of a repo after its URL; with
+                      a regex, only repos with a topic that matches this
+                      extended regular expression (matching topics in bold)
   -h, --help          Show help message
+  -v, --verbose       Print each command before it runs (set -x)
 ```
 
 ## Examples
