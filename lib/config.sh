@@ -55,11 +55,12 @@ SHOW_VISIBILITY=0
 SHOW_FIRST_AUTHOR=0
 # --show-first-commit-date: a column with the time of the first commit.
 SHOW_FIRST_COMMIT_DATE=0
-# --show-pushed: the PUSHED column without --sort=pushed.
+# --show-pushed: the PUSHED column. --sort sets the flag of its field too.
 SHOW_PUSHED=0
 # --show-created: a column with the creation time of the repository.
 SHOW_CREATED=0
-# --sort: "name", or "pushed" (newest push first, with a PUSHED column).
+# --sort: "name", or a field of a column: "pushed", "created",
+# "first-commit-date", "first-author" or "visibility".
 SORT="name"
 # 1 without --packages and --filename-match: list the repositories only.
 LIST_ONLY=0

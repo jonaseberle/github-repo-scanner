@@ -149,9 +149,19 @@ ${BOLD}OPTIONS:${NC}
                         Without a mode: show.
 
     --sort=<order>      Optional: the order of the rows in each group:
-                          name    by URL (default)
-                          pushed  by the last push to any branch, newest
-                                  first, with a column PUSHED (UTC)
+                          name               by URL (default)
+                          pushed             by the last push to any
+                                             branch, newest first
+                          created            by the creation on GitHub,
+                                             newest first
+                          first-commit-date  by the first commit, newest
+                                             first
+                          first-author       by the author of the first
+                                             commit, A to Z
+                          visibility         by the visibility, A to Z
+                        A field adds its column, as its --show-* option
+                        does, with the same requests. Unknown values ("?")
+                        are last, then the order is by URL.
                         Without --packages and --filename-match, only the
                         repositories are listed, without requests per
                         repository. Example: --url=... --sort=pushed

@@ -122,10 +122,18 @@ main() {
         exit 1
     fi
 
-    if [[ ! "$SORT" =~ ^(name|pushed)$ ]]; then
-        print_error "--sort must be 'name' or 'pushed'."
+    if [[ ! "$SORT" =~ ^(name|pushed|created|first-commit-date|first-author|visibility)$ ]]; then
+        print_error "--sort must be 'name', 'pushed', 'created', 'first-commit-date', 'first-author' or 'visibility'."
         exit 1
     fi
+    # A sort field shows its column. The fetch of the values reads these flags.
+    case "$SORT" in
+        pushed) SHOW_PUSHED=1 ;;
+        created) SHOW_CREATED=1 ;;
+        first-commit-date) SHOW_FIRST_COMMIT_DATE=1 ;;
+        first-author) SHOW_FIRST_AUTHOR=1 ;;
+        visibility) SHOW_VISIBILITY=1 ;;
+    esac
 
     if [[ ! "$ARCHIVED" =~ ^(hide|show|only)$ ]]; then
         print_error "--archived must be 'hide', 'show' or 'only'."

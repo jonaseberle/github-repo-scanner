@@ -119,9 +119,11 @@ Options (values only in the form --option=value):
                       own, e.g. "ARCHIVED: FOUND") or "only" the archived
                       repos; without a mode: show
   --sort=<order>      Optional: order of the rows in each group: "name"
-                      (default) or "pushed" (last push to any branch, newest
-                      first, with a column PUSHED). Without --packages and
-                      --filename-match, only the repos are listed
+                      (default), "pushed", "created", "first-commit-date"
+                      (newest first), "first-author" or "visibility" (A to
+                      Z). A field adds its column, as its --show-* option.
+                      Without --packages and --filename-match, only the
+                      repos are listed
   --output-text[=file], --output-md[=file], --output-html[=file], --output-pdf[=file]
                       Optional: also write the results to a file, 160 columns
                       wide: plain text, Markdown tables, HTML (white page with
@@ -396,7 +398,7 @@ Summary:
 
 ### Output Legend
 
-Rows are grouped: FOUND (the package is in the dependency file), FILENAME MATCH (no version in the repository, but a file matches `--filename-match`), PACKAGE NOT FOUND (the package is not in it), VERSION FILE NOT FOUND (no dependency file) and PARSE ERROR (invalid dependency file). Inside each group, rows are sorted by URL. A row without a version whose branch has a version in another path starts with `(found in diff.path)`.
+Rows are grouped: FOUND (the package is in the dependency file), FILENAME MATCH (no version in the repository, but a file matches `--filename-match`), PACKAGE NOT FOUND (the package is not in it), VERSION FILE NOT FOUND (no dependency file) and PARSE ERROR (invalid dependency file). Inside each group, rows are sorted by `--sort` (default: by URL). A row without a version whose branch has a version in another path starts with `(found in diff.path)`.
 
 In FOUND, a version in an `--affected` range is red, and the row ends with `*`. A version outside the ranges is green. A version that is no version range (e.g. `dev-main`) ends with a yellow `?`. With `--group-by-affected`, FOUND is split into AFFECTED, NOT CHECKED and NOT AFFECTED.
 
