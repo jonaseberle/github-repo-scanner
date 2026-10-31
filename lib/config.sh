@@ -30,7 +30,13 @@ DELAY=0
 BRANCH=""
 BRANCHES=""
 HIDE_MERGED=0
-# --group-by-affected: AFFECTED, NOT CHECKED and NOT AFFECTED instead of FOUND.
+# --group: the levels of groups, see parse_groups.
+GROUP_LEVELS="archived,result"
+# archived: the archived repositories in groups of their own.
+GROUP_ARCHIVED=1
+# result: FOUND, PACKAGE NOT FOUND, ... in groups of their own.
+GROUP_RESULT=1
+# affected: AFFECTED, NOT CHECKED and NOT AFFECTED instead of FOUND.
 GROUP_BY_AFFECTED=0
 # --hide-unknown: no VERSION FILE NOT FOUND rows. --hide-absent: also no PACKAGE NOT FOUND rows.
 HIDE_UNKNOWN=0

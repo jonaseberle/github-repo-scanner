@@ -104,6 +104,8 @@ main() {
     fi
 
 
+    # Before parse_affected: it checks GROUP_BY_AFFECTED.
+    parse_groups
     parse_affected
 
     if [[ ! "$REPO_LIST_MAX_AGE" =~ ^[0-9]+$ ]]; then
@@ -168,7 +170,7 @@ main() {
         print_info "$(rate_limit_summary)"
     fi
 
-    log INFO "Options: url=$URL type=$TYPE packages=$PACKAGES affected=$AFFECTED repo=$REPO_FILTER topics=$TOPICS_FILTER branch=$BRANCH branches=$BRANCHES hide-merged=$HIDE_MERGED hide-unknown=$HIDE_UNKNOWN hide-absent=$HIDE_ABSENT hide-path=$HIDE_PATH alternativePaths=$ALTERNATIVE_PATHS excludePaths=$EXCLUDE_PATHS filename-match=$FILENAME_MATCH sort=$SORT archived=$ARCHIVED show-first-author=$SHOW_FIRST_AUTHOR show-first-commit-date=$SHOW_FIRST_COMMIT_DATE show-pushed=$SHOW_PUSHED show-created=$SHOW_CREATED cache=$USE_CACHE offline=$OFFLINE repo-list-max-age=$REPO_LIST_MAX_AGE delay=$DELAY"
+    log INFO "Options: url=$URL type=$TYPE packages=$PACKAGES affected=$AFFECTED repo=$REPO_FILTER topics=$TOPICS_FILTER branch=$BRANCH branches=$BRANCHES hide-merged=$HIDE_MERGED hide-unknown=$HIDE_UNKNOWN hide-absent=$HIDE_ABSENT hide-path=$HIDE_PATH alternativePaths=$ALTERNATIVE_PATHS excludePaths=$EXCLUDE_PATHS filename-match=$FILENAME_MATCH sort=$SORT group=$GROUP_LEVELS archived=$ARCHIVED show-first-author=$SHOW_FIRST_AUTHOR show-first-commit-date=$SHOW_FIRST_COMMIT_DATE show-pushed=$SHOW_PUSHED show-created=$SHOW_CREATED cache=$USE_CACHE offline=$OFFLINE repo-list-max-age=$REPO_LIST_MAX_AGE delay=$DELAY"
 
     # Parse the GitHub URL
     parse_github_url "$URL"

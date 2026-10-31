@@ -100,7 +100,7 @@ parse_affected() {
     VERSION_DIALECT=$(version_dialect)
     if [[ -z "$AFFECTED" ]]; then
         if [[ $GROUP_BY_AFFECTED -eq 1 ]]; then
-            print_error "--group-by-affected needs --affected."
+            print_error "--group=affected needs --affected."
             exit 1
         fi
         return 0

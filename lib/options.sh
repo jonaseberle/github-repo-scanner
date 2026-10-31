@@ -46,8 +46,15 @@ ${BOLD}OPTIONS:${NC}
                         Example: --affected='>=13.0.0,<13.3.5|<6.4.5'
                         Default: show all found packages
 
-    --group-by-affected Optional, with --affected: split FOUND into the groups
-                        AFFECTED, NOT CHECKED ("?") and NOT AFFECTED
+    --group=<levels>    Optional: the groups of the rows, a list of:
+                          archived  the archived repositories in groups of
+                                    their own, after the others
+                          result    FOUND, FILENAME MATCH, PACKAGE NOT FOUND,
+                                    VERSION FILE NOT FOUND, PARSE ERROR
+                          affected  with result and --affected: split FOUND
+                                    into AFFECTED, NOT CHECKED ("?") and
+                                    NOT AFFECTED
+                        "none": one group. Default: archived,result
 
     --repo=<regex>      Optional: check only the repositories whose name (without
                         the owner) matches this extended regular expression
@@ -144,7 +151,7 @@ ${BOLD}OPTIONS:${NC}
     --archived[=mode]   Optional: the archived repositories:
                           hide  skip them (default)
                           show  scan them too, in groups of their own
-                                (e.g. "ARCHIVED: FOUND")
+                                (e.g. "ARCHIVED: FOUND", see --group)
                           only  scan only them
                         Without a mode: show.
 
@@ -397,8 +404,8 @@ parse_args() {
             --hide-merged)
                 HIDE_MERGED=1
                 ;;
-            --group-by-affected)
-                GROUP_BY_AFFECTED=1
+            --group=*)
+                GROUP_LEVELS="${1#*=}"
                 ;;
             --hide-unknown)
                 HIDE_UNKNOWN=1
@@ -420,7 +427,7 @@ parse_args() {
                 show_help
                 exit 0
                 ;;
-            --url|--type|--affected|--repo|--branch|--delay|--cache-repo-list-max-age|--excludePaths|--filename-match|--sort)
+            --url|--type|--affected|--repo|--branch|--delay|--cache-repo-list-max-age|--excludePaths|--filename-match|--sort|--group)
                 print_error "$1 needs a value: use $1=<value>."
                 exit 1
                 ;;
@@ -435,6 +442,32 @@ parse_args() {
         esac
         shift
     done
+}
+
+# Set GROUP_* from --group: a list of archived, result and affected, or
+# "none". The order of the list does not change the order of the groups.
+parse_groups() {
+    local level
+    GROUP_ARCHIVED=0
+    GROUP_RESULT=0
+    if [[ "$GROUP_LEVELS" != "none" ]]; then
+        for level in ${GROUP_LEVELS//,/ }; do
+            case "$level" in
+                archived) GROUP_ARCHIVED=1 ;;
+                result) GROUP_RESULT=1 ;;
+                affected) GROUP_BY_AFFECTED=1 ;;
+                *)
+                    print_error "--group takes 'archived', 'result' and 'affected' (e.g. --group=archived,result), or 'none'."
+                    exit 1
+                    ;;
+            esac
+        done
+    fi
+    # affected splits the FOUND group of result.
+    if [[ $GROUP_BY_AFFECTED -eq 1 && $GROUP_RESULT -eq 0 ]]; then
+        print_error "--group=affected needs result, e.g. --group=archived,result,affected."
+        exit 1
+    fi
 }
 
 parse_github_url() {

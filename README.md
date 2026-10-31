@@ -63,8 +63,12 @@ Options (values only in the form --option=value):
   --affected=<ranges> Optional: affected version ranges, as in security
                       advisories, e.g. '>=13.0.0,<13.3.5|<6.4.5' (default:
                       show all found packages)
-  --group-by-affected Optional, with --affected: split FOUND into the groups
-                      AFFECTED, NOT CHECKED ("?") and NOT AFFECTED
+  --group=<levels>    Optional: groups of the rows, a list of "archived"
+                      (archived repos last, in groups of their own),
+                      "result" (FOUND, PACKAGE NOT FOUND, ...) and "affected"
+                      (with result and --affected: split FOUND into AFFECTED,
+                      NOT CHECKED ("?") and NOT AFFECTED); "none": one group.
+                      Default: archived,result
   --repo=<regex>      Optional: only repos whose name matches this extended
                       regular expression, e.g. --repo='^typo3-'
   --topics[=regex]    Optional: show all topics of a repo after its URL; with
@@ -359,7 +363,7 @@ Each run logs its GitHub requests and its steps to `./var/log/gh-dep-scanner.log
   --type=composer \
   --packages='^typo3/cms-core$' \
   --affected='<13' \
-  --group-by-affected \
+  --group=archived,result,affected \
   --topics
 ```
 
@@ -398,9 +402,9 @@ Summary:
 
 ### Output Legend
 
-Rows are grouped: FOUND (the package is in the dependency file), FILENAME MATCH (no version in the repository, but a file matches `--filename-match`), PACKAGE NOT FOUND (the package is not in it), VERSION FILE NOT FOUND (no dependency file) and PARSE ERROR (invalid dependency file). Inside each group, rows are sorted by `--sort` (default: by URL). A row without a version whose branch has a version in another path starts with `(found in diff.path)`.
+By default (`--group=archived,result`), rows are grouped: FOUND (the package is in the dependency file), FILENAME MATCH (no version in the repository, but a file matches `--filename-match`), PACKAGE NOT FOUND (the package is not in it), VERSION FILE NOT FOUND (no dependency file) and PARSE ERROR (invalid dependency file). Inside each group, rows are sorted by `--sort` (default: by URL). A row without a version whose branch has a version in another path starts with `(found in diff.path)`.
 
-In FOUND, a version in an `--affected` range is red, and the row ends with `*`. A version outside the ranges is green. A version that is no version range (e.g. `dev-main`) ends with a yellow `?`. With `--group-by-affected`, FOUND is split into AFFECTED, NOT CHECKED and NOT AFFECTED.
+In FOUND, a version in an `--affected` range is red, and the row ends with `*`. A version outside the ranges is green. A version that is no version range (e.g. `dev-main`) ends with a yellow `?`. With `--group=archived,result,affected`, FOUND is split into AFFECTED, NOT CHECKED and NOT AFFECTED. `--group=none` puts all rows in one group: the color of a row then shows its result.
 
 With `--type=node`, the PATH column shows the lock file. A directory with both `package-lock.json` and `yarn.lock` gets a row for each file, a yellow `!` after the path, and a warning.
 

@@ -144,14 +144,21 @@ write_markdown() {
     ordered_rows
     set_found_branches
     for i in $ORDERED_ROWS; do
+        # The groups of print_results.
         case "${RESULT_STATUS[$i]}" in
-            affected | not_affected | unchecked | found) row_group="Found" ;;
-            filename_match) row_group="File name match ($(markdown_cell "$FILENAME_MATCH"))" ;;
-            not_in_file) row_group="Package not found" ;;
-            no_file) row_group="Version file not found (${dep_file_name// /, })" ;;
             listed) row_group="Repositories" ;;
-            *) row_group="Parse error" ;;
+            *) row_group="Results" ;;
         esac
+        if [[ $GROUP_RESULT -eq 1 ]]; then
+            case "${RESULT_STATUS[$i]}" in
+                affected | not_affected | unchecked | found) row_group="Found" ;;
+                filename_match) row_group="File name match ($(markdown_cell "$FILENAME_MATCH"))" ;;
+                not_in_file) row_group="Package not found" ;;
+                no_file) row_group="Version file not found (${dep_file_name// /, })" ;;
+                listed) row_group="Repositories" ;;
+                *) row_group="Parse error" ;;
+            esac
+        fi
         if [[ $GROUP_BY_AFFECTED -eq 1 ]]; then
             case "${RESULT_STATUS[$i]}" in
                 affected) row_group="Affected" ;;
@@ -159,9 +166,9 @@ write_markdown() {
                 not_affected) row_group="Not affected" ;;
             esac
         fi
-        if [[ ${RESULT_ARCHIVED[$i]} -eq 1 && "${RESULT_STATUS[$i]}" == "listed" ]]; then
+        if [[ $GROUP_ARCHIVED -eq 1 && ${RESULT_ARCHIVED[$i]} -eq 1 && "${RESULT_STATUS[$i]}" == "listed" ]]; then
             row_group="Archived"
-        elif [[ ${RESULT_ARCHIVED[$i]} -eq 1 ]]; then
+        elif [[ $GROUP_ARCHIVED -eq 1 && ${RESULT_ARCHIVED[$i]} -eq 1 ]]; then
             row_group="Archived: $row_group"
         fi
         if [[ "$row_group" != "$group" ]]; then

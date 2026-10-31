@@ -791,24 +791,35 @@ ordered_rows() {
 
     # Group the rows: version found, package not found, no file, parse error.
     # A string, not an array: an empty array fails with nounset in bash 3.2 (macOS).
-    local wanted_status i first found_statuses="found"
+    # A level that --group leaves out has one pass for all rows: "any".
+    local wanted_status i first found_statuses="found" archived archived_passes="0 1" status_passes
     if [[ $GROUP_BY_AFFECTED -eq 1 ]]; then
         found_statuses="affected unchecked not_affected"
     fi
+    status_passes="$found_statuses filename_match not_in_file no_file error listed"
+    if [[ $GROUP_ARCHIVED -eq 0 ]]; then
+        archived_passes="any"
+    fi
+    if [[ $GROUP_RESULT -eq 0 ]]; then
+        status_passes="any"
+    fi
     ORDERED_ROWS=""
-    local archived
-    for archived in 0 1; do
-        for wanted_status in $found_statuses filename_match not_in_file no_file error listed; do
+    for archived in $archived_passes; do
+        for wanted_status in $status_passes; do
             # See row_shown.
             if [[ ("$wanted_status" == "no_file" && $HIDE_UNKNOWN -eq 1) || ("$wanted_status" == "not_in_file" && $HIDE_ABSENT -eq 1) ]]; then
                 continue
             fi
             for i in $sorted_rows; do
-                if [[ ${RESULT_ARCHIVED[$i]} -ne $archived ]]; then
+                if [[ "$archived" != "any" && ${RESULT_ARCHIVED[$i]} -ne $archived ]]; then
                     continue
                 fi
+                if [[ "$wanted_status" == "any" ]]; then
+                    if row_shown "$i"; then
+                        ORDERED_ROWS+=" $i"
+                    fi
                 # FOUND has all rows with a version, affected by --affected or not.
-                if [[ "${RESULT_STATUS[$i]}" == "$wanted_status" || ( "$wanted_status" == "found" && "${RESULT_STATUS[$i]}" =~ ^(not_)?affected$|^unchecked$ ) ]]; then
+                elif [[ "${RESULT_STATUS[$i]}" == "$wanted_status" || ( "$wanted_status" == "found" && "${RESULT_STATUS[$i]}" =~ ^(not_)?affected$|^unchecked$ ) ]]; then
                     ORDERED_ROWS+=" $i"
                 fi
             done
@@ -874,14 +885,21 @@ print_results() {
         time_label "${RESULT_FIRST_COMMIT_DATE[$i]}"
         local first_commit="$TIME_LABEL"
 
+        # Without the level result, one group: RESULTS (REPOSITORIES in the list).
         case "$status" in
-            affected | not_affected | unchecked | found) row_group="FOUND" ;;
-            filename_match) row_group="FILENAME MATCH ($FILENAME_MATCH)" ;;
-            not_in_file) row_group="PACKAGE NOT FOUND" ;;
-            no_file) row_group="$no_file_group" ;;
             listed) row_group="REPOSITORIES" ;;
-            *) row_group="PARSE ERROR" ;;
+            *) row_group="RESULTS" ;;
         esac
+        if [[ $GROUP_RESULT -eq 1 ]]; then
+            case "$status" in
+                affected | not_affected | unchecked | found) row_group="FOUND" ;;
+                filename_match) row_group="FILENAME MATCH ($FILENAME_MATCH)" ;;
+                not_in_file) row_group="PACKAGE NOT FOUND" ;;
+                no_file) row_group="$no_file_group" ;;
+                listed) row_group="REPOSITORIES" ;;
+                *) row_group="PARSE ERROR" ;;
+            esac
+        fi
         if [[ $GROUP_BY_AFFECTED -eq 1 ]]; then
             case "$status" in
                 affected) row_group="AFFECTED" ;;
@@ -889,9 +907,9 @@ print_results() {
                 not_affected) row_group="NOT AFFECTED" ;;
             esac
         fi
-        if [[ ${RESULT_ARCHIVED[$i]} -eq 1 && "$status" == "listed" ]]; then
+        if [[ $GROUP_ARCHIVED -eq 1 && ${RESULT_ARCHIVED[$i]} -eq 1 && "$status" == "listed" ]]; then
             row_group="ARCHIVED"
-        elif [[ ${RESULT_ARCHIVED[$i]} -eq 1 ]]; then
+        elif [[ $GROUP_ARCHIVED -eq 1 && ${RESULT_ARCHIVED[$i]} -eq 1 ]]; then
             row_group="ARCHIVED: $row_group"
         fi
         if [[ "$row_group" != "$group" ]]; then
