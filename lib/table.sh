@@ -757,29 +757,30 @@ ordered_rows() {
     # With a --sort field, its value first, then a tab: an author can have spaces.
     local sorted_rows key
     # RESULT_STATUS is added last: after an interrupt, the other arrays can be longer.
+    # A case pattern in $(...) starts with "(": bash 3.2 (macOS) fails without it.
     sorted_rows=$(for i in "${!RESULT_STATUS[@]}"; do
         first=1
         if [[ "${RESULT_BRANCH_STATUS[$i]}" == "default" ]]; then
             first=0
         fi
         case "$SORT" in
-            pushed) key="${RESULT_PUSHED[$i]}" ;;
-            created) key="${RESULT_CREATED[$i]}" ;;
-            first-commit-date) key="${RESULT_FIRST_COMMIT_DATE[$i]}" ;;
-            first-author) key="${RESULT_FIRST_AUTHOR[$i]}" ;;
-            visibility) key="${RESULT_VISIBILITY[$i]}" ;;
+            (pushed) key="${RESULT_PUSHED[$i]}" ;;
+            (created) key="${RESULT_CREATED[$i]}" ;;
+            (first-commit-date) key="${RESULT_FIRST_COMMIT_DATE[$i]}" ;;
+            (first-author) key="${RESULT_FIRST_AUTHOR[$i]}" ;;
+            (visibility) key="${RESULT_VISIBILITY[$i]}" ;;
         esac
         # An unknown value ("?") goes last. A time sorts in reverse: "0". A
         # text gets "0" before it, and an unknown one "1".
         case "$SORT" in
-            name) ;;
-            pushed | created | first-commit-date)
+            (name) ;;
+            (pushed | created | first-commit-date)
                 if [[ -z "$key" || "$key" == "?" ]]; then
                     key=0
                 fi
                 printf '%s\t' "$key"
                 ;;
-            *)
+            (*)
                 if [[ -z "$key" || "$key" == "?" ]]; then
                     key=1
                 else
@@ -790,9 +791,9 @@ ordered_rows() {
         esac
         echo "${RESULT_URLS[$i]} $first${RESULT_BRANCHES[$i]} ${RESULT_PATHS[$i]} ${RESULT_PACKAGES[$i]} $i"
     done | case "$SORT" in
-        name) sort --ignore-case ;;
-        pushed | created | first-commit-date) sort --field-separator=$'\t' --key=1,1r --key=2f ;;
-        *) sort --field-separator=$'\t' --key=1,1f --key=2f ;;
+        (name) sort --ignore-case ;;
+        (pushed | created | first-commit-date) sort --field-separator=$'\t' --key=1,1r --key=2f ;;
+        (*) sort --field-separator=$'\t' --key=1,1f --key=2f ;;
     esac | awk '{ print $NF }')
 
     # Group the rows: version found, package not found, no file, parse error.
