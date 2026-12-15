@@ -38,6 +38,8 @@ GROUP_ARCHIVED=1
 GROUP_RESULT=1
 # fork: the forks in groups of their own.
 GROUP_FORK=0
+# topic: a group per topic (per matching topic with a --topics regex).
+GROUP_TOPIC=0
 # affected: AFFECTED, NOT CHECKED and NOT AFFECTED instead of FOUND.
 GROUP_BY_AFFECTED=0
 # --hide-unknown: no VERSION FILE NOT FOUND rows. --hide-absent: also no PACKAGE NOT FOUND rows.

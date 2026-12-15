@@ -101,7 +101,9 @@ Options (values only in the form --option=value):
                       a fork has "[fork]" after its URL
   --group=<levels>    Optional: groups of the rows, a list of "archived"
                       (archived repos last, in groups of their own), "fork"
-                      (forks likewise, e.g. "FORKS: FOUND"),
+                      (forks likewise, e.g. "FORKS: FOUND"), "topic" (a group
+                      per topic, with a --topics regex per matching topic,
+                      e.g. "TOPIC typo3: FOUND"; implies --topics),
                       "result" (FOUND, PACKAGE NOT FOUND, ...) and "affected"
                       (with result and --affected: split FOUND into AFFECTED,
                       NOT CHECKED ("?") and NOT AFFECTED); "none": one group.

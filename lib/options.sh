@@ -114,6 +114,11 @@ ${BOLD}OPTIONS:${NC}
                                     their own, after the others
                           fork      the forks in groups of their own, after
                                     the others (e.g. "FORKS: FOUND")
+                          topic     a group per topic (with a --topics regex:
+                                    per matching topic), e.g. "TOPIC typo3:
+                                    FOUND", then NO TOPICS. A repository is
+                                    in the group of each of its topics.
+                                    Shows the topics, as --topics does.
                           result    FOUND, FILENAME MATCH, PACKAGE NOT FOUND,
                                     VERSION FILE NOT FOUND, PARSE ERROR
                           affected  with result and --affected: split FOUND
@@ -456,22 +461,26 @@ parse_args() {
     done
 }
 
-# Set GROUP_* from --group: a list of archived, fork, result and affected, or
-# "none". The order of the list does not change the order of the groups.
+# Set GROUP_* from --group: a list of archived, fork, topic, result and
+# affected, or "none". The order of the list does not change the order of the
+# groups.
 parse_groups() {
     local level
     GROUP_ARCHIVED=0
     GROUP_FORK=0
+    GROUP_TOPIC=0
     GROUP_RESULT=0
     if [[ "$GROUP_LEVELS" != "none" ]]; then
         for level in ${GROUP_LEVELS//,/ }; do
             case "$level" in
                 archived) GROUP_ARCHIVED=1 ;;
                 fork) GROUP_FORK=1 ;;
+                # The groups need the topics of the rows.
+                topic) GROUP_TOPIC=1 TOPICS_SHOW=1 ;;
                 result) GROUP_RESULT=1 ;;
                 affected) GROUP_BY_AFFECTED=1 ;;
                 *)
-                    print_error "--group takes 'archived', 'fork', 'result' and 'affected' (e.g. --group=archived,result), or 'none'."
+                    print_error "--group takes 'archived', 'fork', 'topic', 'result' and 'affected' (e.g. --group=archived,result), or 'none'."
                     exit 1
                     ;;
             esac

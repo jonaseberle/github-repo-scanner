@@ -747,10 +747,11 @@ print_row() {
     done
 }
 
-# Set ORDERED_ROWS to the numbers of the shown rows, in the order of the
-# table: by group (the groups of archived repositories last), then by the
+# Set ORDERED_ROWS to the entries of the table, "<row>:<topic>", in its
+# order: by group (the groups of archived repositories last), then by the
 # field of --sort (a time newest first, a text A to Z, an unknown value
-# last), then by URL, branch, path and package.
+# last), then by URL, branch, path and package. With --group=topic, a row
+# has an entry for each topic that matches --topics, else one with "-".
 ordered_rows() {
     # Sort the rows by URL, branch, path and package. The index is the last field.
     # The default branch first: "0" before its name, "1" before the others.
@@ -796,51 +797,124 @@ ordered_rows() {
         (*) sort --field-separator=$'\t' --key=1,1f --key=2f ;;
     esac | awk '{ print $NF }')
 
-    # Group the rows: version found, package not found, no file, parse error.
+    # Group the rows: one line per entry with the keys of its group, then one
+    # sort. The position in sorted_rows keeps the order of --sort in a group.
+    # A level that --group leaves out has the key 0 for all rows.
     # A string, not an array: an empty array fails with nounset in bash 3.2 (macOS).
-    # A level that --group leaves out has one pass for all rows: "any".
-    local wanted_status i first found_statuses="found" archived archived_passes="0 1" fork fork_passes="0 1" status_passes
-    if [[ $GROUP_BY_AFFECTED -eq 1 ]]; then
-        found_statuses="affected unchecked not_affected"
-    fi
-    status_passes="$found_statuses filename_match not_in_file no_file error listed"
-    if [[ $GROUP_ARCHIVED -eq 0 ]]; then
-        archived_passes="any"
-    fi
-    if [[ $GROUP_FORK -eq 0 ]]; then
-        fork_passes="any"
-    fi
-    if [[ $GROUP_RESULT -eq 0 ]]; then
-        status_passes="any"
-    fi
-    ORDERED_ROWS=""
-    for archived in $archived_passes; do
-        for fork in $fork_passes; do
-            for wanted_status in $status_passes; do
-                # See row_shown.
-                if [[ ("$wanted_status" == "no_file" && $HIDE_UNKNOWN -eq 1) || ("$wanted_status" == "not_in_file" && $HIDE_ABSENT -eq 1) ]]; then
-                    continue
+    local i pos=0 archived fork rank topic topics
+    ORDERED_ROWS=$(for i in $sorted_rows; do
+        pos=$((pos + 1))
+        if ! row_shown "$i"; then
+            continue
+        fi
+        archived=0 fork=0 rank=0
+        if [[ $GROUP_ARCHIVED -eq 1 ]]; then
+            archived=${RESULT_ARCHIVED[$i]}
+        fi
+        if [[ $GROUP_FORK -eq 1 ]]; then
+            fork=${RESULT_FORK[$i]}
+        fi
+        if [[ $GROUP_RESULT -eq 1 ]]; then
+            case "${RESULT_STATUS[$i]}" in
+                (found | affected) rank=1 ;;
+                (unchecked) rank=2 ;;
+                (not_affected) rank=3 ;;
+                (filename_match) rank=4 ;;
+                (not_in_file) rank=5 ;;
+                (no_file) rank=6 ;;
+                (error) rank=7 ;;
+                (*) rank=8 ;;
+            esac
+            # FOUND has all rows with a version, affected by --affected or not.
+            if [[ $GROUP_BY_AFFECTED -eq 0 && $rank -le 3 ]]; then
+                rank=1
+            fi
+        fi
+        topics=""
+        if [[ $GROUP_TOPIC -eq 1 ]]; then
+            for topic in ${RESULT_TOPICS[$i]}; do
+                if [[ -z "$TOPICS_FILTER" || "$topic" =~ $TOPICS_FILTER ]]; then
+                    topics+=" $topic"
                 fi
-                for i in $sorted_rows; do
-                    if [[ "$archived" != "any" && ${RESULT_ARCHIVED[$i]} -ne $archived ]]; then
-                        continue
-                    fi
-                    if [[ "$fork" != "any" && ${RESULT_FORK[$i]} -ne $fork ]]; then
-                        continue
-                    fi
-                    if [[ "$wanted_status" == "any" ]]; then
-                        if row_shown "$i"; then
-                            ORDERED_ROWS+=" $i"
-                        fi
-                    # FOUND has all rows with a version, affected by --affected or not.
-                    elif [[ "${RESULT_STATUS[$i]}" == "$wanted_status" || ( "$wanted_status" == "found" && "${RESULT_STATUS[$i]}" =~ ^(not_)?affected$|^unchecked$ ) ]]; then
-                        ORDERED_ROWS+=" $i"
-                    fi
-                done
             done
+        fi
+        # "-": no topic. Its group is after those of the topics: key 1.
+        for topic in ${topics:--}; do
+            if [[ "$topic" == "-" ]]; then
+                printf '%s\t%s\t1\t%s\t%s\t%s:-\n' "$archived" "$fork" "$rank" "$pos" "$i"
+            else
+                printf '%s\t%s\t0%s\t%s\t%s\t%s:%s\n' "$archived" "$fork" "$topic" "$rank" "$pos" "$i" "$topic"
+            fi
         done
-    done
+    done | LC_ALL=C sort --field-separator=$'\t' --key=1,1 --key=2,2 --key=3,3 --key=4,4 --key=5,5n | awk '{ print $NF }')
+}
 
+# Set the texts of row_group that are the same for all rows, in the style $1:
+# "table" (upper case) or "md" (Markdown).
+row_groups_init() {
+    ROW_GROUP_STYLE="$1"
+    ROW_GROUP_FILES=$(dep_file_names)
+    ROW_GROUP_FILES="${ROW_GROUP_FILES// /, }"
+    ROW_GROUP_FILENAME_MATCH="$FILENAME_MATCH"
+    if [[ "$1" == "md" ]]; then
+        ROW_GROUP_FILENAME_MATCH=$(markdown_cell "$FILENAME_MATCH")
+    fi
+}
+
+# Set ROW_GROUP to the heading of the group of the entry $1 of ORDERED_ROWS,
+# e.g. "ARCHIVED FORKS, TOPIC typo3: FOUND", in the style of row_groups_init.
+row_group() {
+    local i="${1%%:*}" topic="${1#*:}" status label label_md prefix="" prefix_md=""
+    status="${RESULT_STATUS[$i]}"
+    # Without the level result, one group: RESULTS (REPOSITORIES in the list).
+    case "$status" in
+        listed) label="REPOSITORIES" label_md="Repositories" ;;
+        *) label="RESULTS" label_md="Results" ;;
+    esac
+    if [[ $GROUP_RESULT -eq 1 ]]; then
+        case "$status" in
+            affected | not_affected | unchecked | found) label="FOUND" label_md="Found" ;;
+            filename_match) label="FILENAME MATCH ($FILENAME_MATCH)" label_md="File name match ($ROW_GROUP_FILENAME_MATCH)" ;;
+            not_in_file) label="PACKAGE NOT FOUND" label_md="Package not found" ;;
+            no_file) label="VERSION FILE NOT FOUND ($ROW_GROUP_FILES)" label_md="Version file not found ($ROW_GROUP_FILES)" ;;
+            listed) ;;
+            *) label="PARSE ERROR" label_md="Parse error" ;;
+        esac
+    fi
+    if [[ $GROUP_BY_AFFECTED -eq 1 ]]; then
+        case "$status" in
+            affected) label="AFFECTED" label_md="Affected" ;;
+            unchecked) label="NOT CHECKED (no version range)" label_md="Not checked (no version range)" ;;
+            not_affected) label="NOT AFFECTED" label_md="Not affected" ;;
+        esac
+    fi
+    # The levels before the result, e.g. "ARCHIVED FORKS, TOPIC typo3".
+    if [[ $GROUP_ARCHIVED -eq 1 && ${RESULT_ARCHIVED[$i]} -eq 1 ]]; then
+        prefix="ARCHIVED" prefix_md="Archived"
+    fi
+    if [[ $GROUP_FORK -eq 1 && ${RESULT_FORK[$i]} -eq 1 ]]; then
+        prefix="${prefix:+$prefix }FORKS"
+        prefix_md="${prefix_md:+$prefix_md forks}"
+        prefix_md="${prefix_md:-Forks}"
+    fi
+    if [[ $GROUP_TOPIC -eq 1 && "$topic" == "-" ]]; then
+        prefix="${prefix:+$prefix, }NO TOPICS"
+        prefix_md="${prefix_md:+$prefix_md, no topics}"
+        prefix_md="${prefix_md:-No topics}"
+    elif [[ $GROUP_TOPIC -eq 1 ]]; then
+        prefix="${prefix:+$prefix, }TOPIC $topic"
+        prefix_md="${prefix_md:+$prefix_md, topic $topic}"
+        prefix_md="${prefix_md:-Topic $topic}"
+    fi
+    if [[ "$ROW_GROUP_STYLE" == "md" ]]; then
+        label="$label_md" prefix="$prefix_md"
+    fi
+    ROW_GROUP="$label"
+    if [[ -n "$prefix" && "$status" == "listed" ]]; then
+        ROW_GROUP="$prefix"
+    elif [[ -n "$prefix" ]]; then
+        ROW_GROUP="$prefix: $label"
+    fi
 }
 
 # Print a line of "=" over the full width.
@@ -856,9 +930,8 @@ print_results() {
     if [[ $REPORT_ONLY -eq 0 ]]; then
         TERM_COLUMNS=$(tput cols 2>/dev/null </dev/tty || echo "$TERM_COLUMNS")
     fi
-    local dep_file_name no_file_group
+    local dep_file_name
     dep_file_name=$(dep_file_names)
-    no_file_group="VERSION FILE NOT FOUND (${dep_file_name// /, })"
     dep_file_name="${dep_file_name// / or }"
 
     echo ""
@@ -879,9 +952,10 @@ print_results() {
     local has_results=0
 
     ordered_rows
-    local i
-    local group="" row_group
-    for i in $ORDERED_ROWS; do
+    row_groups_init table
+    local entry i group=""
+    for entry in $ORDERED_ROWS; do
+        i="${entry%%:*}"
         local status="${RESULT_STATUS[$i]}"
         local url="${RESULT_URLS[$i]}"
         if [[ ${RESULT_FORK[$i]} -eq 1 ]]; then
@@ -903,43 +977,9 @@ print_results() {
         time_label "${RESULT_FIRST_COMMIT_DATE[$i]}"
         local first_commit="$TIME_LABEL"
 
-        # Without the level result, one group: RESULTS (REPOSITORIES in the list).
-        case "$status" in
-            listed) row_group="REPOSITORIES" ;;
-            *) row_group="RESULTS" ;;
-        esac
-        if [[ $GROUP_RESULT -eq 1 ]]; then
-            case "$status" in
-                affected | not_affected | unchecked | found) row_group="FOUND" ;;
-                filename_match) row_group="FILENAME MATCH ($FILENAME_MATCH)" ;;
-                not_in_file) row_group="PACKAGE NOT FOUND" ;;
-                no_file) row_group="$no_file_group" ;;
-                listed) row_group="REPOSITORIES" ;;
-                *) row_group="PARSE ERROR" ;;
-            esac
-        fi
-        if [[ $GROUP_BY_AFFECTED -eq 1 ]]; then
-            case "$status" in
-                affected) row_group="AFFECTED" ;;
-                unchecked) row_group="NOT CHECKED (no version range)" ;;
-                not_affected) row_group="NOT AFFECTED" ;;
-            esac
-        fi
-        # The groups of archived repositories and forks: e.g. "ARCHIVED FORKS: FOUND".
-        local prefix=""
-        if [[ $GROUP_ARCHIVED -eq 1 && ${RESULT_ARCHIVED[$i]} -eq 1 ]]; then
-            prefix="ARCHIVED"
-        fi
-        if [[ $GROUP_FORK -eq 1 && ${RESULT_FORK[$i]} -eq 1 ]]; then
-            prefix="${prefix:+$prefix }FORKS"
-        fi
-        if [[ -n "$prefix" && "$status" == "listed" ]]; then
-            row_group="$prefix"
-        elif [[ -n "$prefix" ]]; then
-            row_group="$prefix: $row_group"
-        fi
-        if [[ "$row_group" != "$group" ]]; then
-            group="$row_group"
+        row_group "$entry"
+        if [[ "$ROW_GROUP" != "$group" ]]; then
+            group="$ROW_GROUP"
             echo ""
             printf '%s\n' "${BOLD}$group${NC}"
         fi

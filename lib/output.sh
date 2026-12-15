@@ -102,8 +102,7 @@ write_markdown() {
     printf '# gh-dep-scanner: %s\n\n' "$OWNER"
     printf '%s UTC\n' "$(date -u '+%Y-%m-%d %H:%M')"
 
-    local dep_file_name header="| Repository |" line="|---|" i group="" row_group
-    dep_file_name=$(dep_file_names)
+    local header="| Repository |" line="|---|" entry i group=""
     if show_branch_column; then
         header+=" Branch |"
         line+="---|"
@@ -143,47 +142,12 @@ write_markdown() {
 
     ordered_rows
     set_found_branches
-    for i in $ORDERED_ROWS; do
-        # The groups of print_results.
-        case "${RESULT_STATUS[$i]}" in
-            listed) row_group="Repositories" ;;
-            *) row_group="Results" ;;
-        esac
-        if [[ $GROUP_RESULT -eq 1 ]]; then
-            case "${RESULT_STATUS[$i]}" in
-                affected | not_affected | unchecked | found) row_group="Found" ;;
-                filename_match) row_group="File name match ($(markdown_cell "$FILENAME_MATCH"))" ;;
-                not_in_file) row_group="Package not found" ;;
-                no_file) row_group="Version file not found (${dep_file_name// /, })" ;;
-                listed) row_group="Repositories" ;;
-                *) row_group="Parse error" ;;
-            esac
-        fi
-        if [[ $GROUP_BY_AFFECTED -eq 1 ]]; then
-            case "${RESULT_STATUS[$i]}" in
-                affected) row_group="Affected" ;;
-                unchecked) row_group="Not checked (no version range)" ;;
-                not_affected) row_group="Not affected" ;;
-            esac
-        fi
-        local prefix=""
-        if [[ $GROUP_ARCHIVED -eq 1 && ${RESULT_ARCHIVED[$i]} -eq 1 ]]; then
-            prefix="Archived"
-        fi
-        if [[ $GROUP_FORK -eq 1 && ${RESULT_FORK[$i]} -eq 1 ]]; then
-            if [[ -n "$prefix" ]]; then
-                prefix+=" forks"
-            else
-                prefix="Forks"
-            fi
-        fi
-        if [[ -n "$prefix" && "${RESULT_STATUS[$i]}" == "listed" ]]; then
-            row_group="$prefix"
-        elif [[ -n "$prefix" ]]; then
-            row_group="$prefix: $row_group"
-        fi
-        if [[ "$row_group" != "$group" ]]; then
-            group="$row_group"
+    row_groups_init md
+    for entry in $ORDERED_ROWS; do
+        i="${entry%%:*}"
+        row_group "$entry"
+        if [[ "$ROW_GROUP" != "$group" ]]; then
+            group="$ROW_GROUP"
             printf '\n## %s\n\n%s\n%s\n' "$group" "$header" "$line"
         fi
         local url="${RESULT_URLS[$i]}" row path="${RESULT_PATHS[$i]}"
