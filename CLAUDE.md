@@ -13,17 +13,11 @@ At the start of each conversation, always run:
 1. `git fetch` to get the latest remote information
 2. `git status` to check the current repository state
 
-#### After completing any task:
-1. Ask if the user wants to commit and push changes to the GitHub repository
-2. If confirmed, commit changes with Turkish commit messages
-3. Push to the remote repository
-
-#### Commit Message Guidelines
-When creating commit messages, **DO NOT** include the following automated signatures:
-- 🤖 Generated with [Claude Code](https://claude.ai/code)
-- Co-Authored-By: Claude <noreply@anthropic.com>
-
-Keep commit messages clean, descriptive, and focused on the actual changes made.
+#### Commits
+- Write commit messages in English, in Simplified Technical English (ASD-STE100).
+- End each commit message with `Co-Authored-By: AI`.
+- Show the message and the staged files, and commit only after approval.
+- Never push: the user pushes.
 
 ## Project Overview
 
@@ -74,7 +68,3 @@ A bash script (`gh-dep-scanner.sh` with its modules in `lib/`) that scans GitHub
 - `list_packages()` - Prints `name<TAB>version` for all packages of a dependency file
 - `range_parse()` - Sets `RANGE_*` to the intervals of a constraint, in npm or Composer syntax
 - `is_affected()` - Checks if a version or constraint overlaps the `--affected` ranges
-
-## Commit Guidelines
-
-Do not include AI-generated signatures or co-author attributions in commits.
